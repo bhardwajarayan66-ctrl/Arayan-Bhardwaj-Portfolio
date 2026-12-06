@@ -24,6 +24,7 @@ export default function BookingScheduler() {
   const [bookingDate, setBookingDate] = useState(todayIST);
   const [timeSlot, setTimeSlot] = useState('');
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState(''); // Honeypot spam trap
 
   const [slots, setSlots] = useState(TIME_SLOTS);
   const [bookedSlots, setBookedSlots] = useState([]);
@@ -120,6 +121,7 @@ export default function BookingScheduler() {
           bookingDate,
           timeSlot,
           message: message.trim(),
+          website,
         }),
       });
 
@@ -134,9 +136,9 @@ export default function BookingScheduler() {
 
       setSuccessData({
         referenceCode: data.booking?.reference_code || 'Pending Ref',
-        status: data.booking?.status || 'Pending',
-        bookingDate: data.booking?.booking_date || bookingDate,
-        timeSlot: data.booking?.time_slot || timeSlot,
+        status: data.booking?.booking_status || 'Pending',
+        bookingDate: data.booking?.meeting_date || bookingDate,
+        timeSlot: data.booking?.meeting_time || timeSlot,
         emailStatus: data.emailStatus,
       });
 
@@ -245,6 +247,18 @@ export default function BookingScheduler() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="p-6 sm:p-8">
+          {/* Honeypot field hidden from human users */}
+          <div className="hidden" aria-hidden="true">
+            <label htmlFor="booking-website">Website</label>
+            <input
+              id="booking-website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {/* Full Name */}
             <div>

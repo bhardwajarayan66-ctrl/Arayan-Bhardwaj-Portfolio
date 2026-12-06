@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return res.status(503).json({
-      error: 'Booking database is not configured on the server.',
+      error: 'Supabase server credentials are not configured on the server.',
     });
   }
 
@@ -23,7 +23,9 @@ export default async function handler(req, res) {
     const { bookingId, action } = verification.payload;
     const { data: booking, error } = await supabase
       .from('bookings')
-      .select('id, reference_code, full_name, email, company, purpose, booking_date, time_slot, timezone, status')
+      .select(
+        'id, reference_code, visitor_name, visitor_email, visitor_phone, company, meeting_purpose, meeting_date, meeting_time, timezone, meeting_link, booking_status'
+      )
       .eq('id', bookingId)
       .maybeSingle();
 
@@ -38,8 +40,11 @@ export default async function handler(req, res) {
     return res.status(200).json({
       intendedAction: action === 'confirm' ? 'Confirmed' : 'Rejected',
       booking,
-      canProcess: booking.status === 'Pending',
-      gcalUrl: booking.status === 'Confirmed' ? buildGoogleCalendarUrl(booking) : null,
+      canProcess: booking.booking_status === 'Pending',
+      gcalUrl:
+        booking.booking_status === 'Confirmed'
+          ? booking.meeting_link || buildGoogleCalendarUrl(booking)
+          : null,
     });
   }
 
@@ -68,22 +73,25 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Booking not found.' });
     }
 
-    if (booking.status !== 'Pending') {
+    if (booking.booking_status !== 'Pending') {
       return res.status(409).json({
-        error: `This meeting request has already been marked as ${booking.status}.`,
+        error: `This meeting request has already been marked as ${booking.booking_status}.`,
         booking,
-        gcalUrl: booking.status === 'Confirmed' ? buildGoogleCalendarUrl(booking) : null,
+        gcalUrl:
+          booking.booking_status === 'Confirmed'
+            ? booking.meeting_link || buildGoogleCalendarUrl(booking)
+            : null,
       });
     }
 
     const { data: updated, error: updateError } = await supabase
       .from('bookings')
       .update({
-        status: targetStatus,
+        booking_status: targetStatus,
         updated_at: new Date().toISOString(),
       })
       .eq('id', bookingId)
-      .eq('status', 'Pending')
+      .eq('booking_status', 'Pending')
       .select('*')
       .single();
 
@@ -102,7 +110,11 @@ export default async function handler(req, res) {
       booking: updated,
       decision: targetStatus,
       emailStatus: emailResult.status,
-      gcalUrl: emailResult.gcalUrl || (targetStatus === 'Confirmed' ? buildGoogleCalendarUrl(updated) : null),
+      gcalUrl:
+        emailResult.gcalUrl ||
+        (targetStatus === 'Confirmed'
+          ? updated.meeting_link || buildGoogleCalendarUrl(updated)
+          : null),
       message:
         targetStatus === 'Confirmed'
           ? 'Meeting confirmed and confirmation emails have been dispatched.'

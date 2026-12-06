@@ -237,10 +237,10 @@ export default function AdminPage() {
   };
 
   const stats = useMemo(() => {
-    const pending = bookings.filter((b) => b.status === 'Pending').length;
-    const confirmed = bookings.filter((b) => b.status === 'Confirmed').length;
+    const pending = bookings.filter((b) => b.booking_status === 'Pending').length;
+    const confirmed = bookings.filter((b) => b.booking_status === 'Confirmed').length;
     const upcoming = bookings.filter(
-      (b) => b.status === 'Confirmed' && (!todayIST || b.booking_date >= todayIST)
+      (b) => b.booking_status === 'Confirmed' && (!todayIST || b.meeting_date >= todayIST)
     ).length;
     const activeSlots = timeSlots.filter((s) => s.is_active).length;
     return { pending, confirmed, upcoming, activeSlots };
@@ -250,10 +250,10 @@ export default function AdminPage() {
     if (filterTab === 'All') return bookings;
     if (filterTab === 'Upcoming') {
       return bookings.filter(
-        (b) => b.status === 'Confirmed' && (!todayIST || b.booking_date >= todayIST)
+        (b) => b.booking_status === 'Confirmed' && (!todayIST || b.meeting_date >= todayIST)
       );
     }
-    return bookings.filter((b) => b.status === filterTab);
+    return bookings.filter((b) => b.booking_status === filterTab);
   }, [bookings, filterTab, todayIST]);
 
   return (
@@ -436,42 +436,42 @@ export default function AdminPage() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2.5">
                             <h3 className="text-base font-semibold text-zinc-100">
-                              {booking.full_name}
+                              {booking.visitor_name}
                             </h3>
                             <span
                               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                                STATUS_BADGE_CLASSES[booking.status] || STATUS_BADGE_CLASSES.Pending
+                                STATUS_BADGE_CLASSES[booking.booking_status] || STATUS_BADGE_CLASSES.Pending
                               }`}
                             >
-                              {booking.status}
+                              {booking.booking_status}
                             </span>
                             <span className="font-mono text-[11px] text-zinc-500">
                               {booking.reference_code}
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-zinc-400">
-                            {booking.email}
-                            {booking.phone ? ` · ${booking.phone}` : ''}
-                            {booking.company ? ` · ${booking.company}` : ''} · {booking.purpose}
+                            {booking.visitor_email}
+                            {booking.visitor_phone ? ` · ${booking.visitor_phone}` : ''}
+                            {booking.company ? ` · ${booking.company}` : ''} · {booking.meeting_purpose}
                           </p>
                         </div>
 
                         <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200">
                           <Calendar className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
                           <span>
-                            {booking.booking_date} · {booking.time_slot} (IST)
+                            {booking.meeting_date} · {booking.meeting_time} (IST)
                           </span>
                         </div>
                       </div>
 
-                      {booking.message && (
+                      {booking.additional_message && (
                         <p className="mt-3 rounded-lg border border-white/[0.06] bg-zinc-900/50 p-3 text-xs leading-relaxed text-zinc-300">
-                          {booking.message}
+                          {booking.additional_message}
                         </p>
                       )}
 
                       <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                        {booking.status === 'Pending' && (
+                        {booking.booking_status === 'Pending' && (
                           <>
                             <button
                               type="button"
@@ -494,7 +494,7 @@ export default function AdminPage() {
                           </>
                         )}
 
-                        {booking.status === 'Confirmed' && (
+                        {booking.booking_status === 'Confirmed' && (
                           <>
                             <button
                               type="button"

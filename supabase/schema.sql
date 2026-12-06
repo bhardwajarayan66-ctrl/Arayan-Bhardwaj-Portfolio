@@ -1,4 +1,5 @@
--- Run this SQL in your Supabase SQL Editor to set up the full meeting scheduling & email logging system.
+-- Non-destructive migration for Arayan Bhardwaj Portfolio Scheduling System
+-- Safe to run on an existing Supabase project without deleting existing tables or data.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -6,28 +7,40 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS public.bookings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   reference_code TEXT NOT NULL UNIQUE,
-  full_name TEXT NOT NULL,
-  email TEXT NOT NULL,
-  phone TEXT,
+  visitor_name TEXT NOT NULL,
+  visitor_email TEXT NOT NULL,
+  visitor_phone TEXT,
   company TEXT,
-  purpose TEXT NOT NULL,
-  booking_date DATE NOT NULL,
-  time_slot TEXT NOT NULL,
+  meeting_date DATE NOT NULL,
+  meeting_time TEXT NOT NULL,
   timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
-  message TEXT,
-  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Confirmed', 'Rejected', 'Cancelled')),
+  meeting_purpose TEXT NOT NULL,
+  additional_message TEXT,
+  meeting_link TEXT,
+  booking_status TEXT NOT NULL DEFAULT 'Pending' CHECK (booking_status IN ('Pending', 'Confirmed', 'Rejected', 'Cancelled')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Safe migrations if upgrading an existing bookings table:
+-- Non-destructive column additions in case a prior bookings table already exists
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS reference_code TEXT;
-ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS visitor_name TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS visitor_email TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS visitor_phone TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS company TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS meeting_date DATE;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS meeting_time TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata';
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS meeting_purpose TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS additional_message TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS meeting_link TEXT;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS booking_status TEXT NOT NULL DEFAULT 'Pending';
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
 UPDATE public.bookings
   SET reference_code = COALESCE(reference_code, 'AB-' || TO_CHAR(created_at, 'YYYYMMDD') || '-' || UPPER(SUBSTRING(id::text, 1, 4)))
   WHERE reference_code IS NULL;
-ALTER TABLE public.bookings ALTER COLUMN reference_code SET NOT NULL;
 
 DO $$
 BEGIN
@@ -38,15 +51,23 @@ BEGIN
   END IF;
 END $$;
 
-ALTER TABLE public.bookings DROP CONSTRAINT IF EXISTS bookings_status_check;
+ALTER TABLE public.bookings DROP CONSTRAINT IF EXISTS bookings_booking_status_check;
 ALTER TABLE public.bookings
-  ADD CONSTRAINT bookings_status_check CHECK (status IN ('Pending', 'Confirmed', 'Rejected', 'Cancelled'));
+  ADD CONSTRAINT bookings_booking_status_check
+  CHECK (booking_status IN ('Pending', 'Confirmed', 'Rejected', 'Cancelled'));
 
--- Prevent double-booking on the same date & time slot while Pending or Confirmed.
--- Rejected or Cancelled bookings free the slot automatically.
+-- Indexes for availability lookups & admin filtering
+CREATE INDEX IF NOT EXISTS idx_bookings_meeting_date
+  ON public.bookings (meeting_date);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_status_date
+  ON public.bookings (booking_status, meeting_date);
+
+-- Prevent duplicate bookings on the same date & time slot while Pending or Confirmed.
+-- Rejected or Cancelled bookings automatically free the slot.
 CREATE UNIQUE INDEX IF NOT EXISTS unique_active_booking_slot
-  ON public.bookings (booking_date, time_slot)
-  WHERE status IN ('Pending', 'Confirmed');
+  ON public.bookings (meeting_date, meeting_time)
+  WHERE booking_status IN ('Pending', 'Confirmed');
 
 -- 2. Configurable Time Slots table
 CREATE TABLE IF NOT EXISTS public.time_slots (
@@ -88,14 +109,39 @@ CREATE TABLE IF NOT EXISTS public.email_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE INDEX IF NOT EXISTS idx_email_logs_booking_id
+  ON public.email_logs (booking_id);
+
 -- Prevent duplicate email notifications of the same type for the same booking once sent
 CREATE UNIQUE INDEX IF NOT EXISTS unique_sent_email_per_booking_type
   ON public.email_logs (booking_id, email_type)
   WHERE status = 'sent';
 
--- Enable Row Level Security across all scheduling tables.
--- Server-side Vercel API routes authenticate via SUPABASE_SERVICE_ROLE_KEY.
+-- 5. Row Level Security (RLS) & Data API Grants
+-- Anonymous visitors CANNOT read, update, or delete any booking rows or email logs.
+-- Privileged operations execute via server-side API routes using SUPABASE_SERVICE_ROLE_KEY.
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.time_slots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blocked_dates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_logs ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public.bookings FROM anon, authenticated;
+REVOKE ALL ON public.email_logs FROM anon, authenticated;
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.time_slots TO anon, authenticated;
+GRANT SELECT ON public.blocked_dates TO anon, authenticated;
+
+DROP POLICY IF EXISTS "Allow public read of active time slots" ON public.time_slots;
+CREATE POLICY "Allow public read of active time slots"
+  ON public.time_slots
+  FOR SELECT
+  TO anon, authenticated
+  USING (is_active = TRUE);
+
+DROP POLICY IF EXISTS "Allow public read of blocked dates" ON public.blocked_dates;
+CREATE POLICY "Allow public read of blocked dates"
+  ON public.blocked_dates
+  FOR SELECT
+  TO anon, authenticated
+  USING (TRUE);

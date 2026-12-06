@@ -6,6 +6,7 @@ import {
   isValidEmail,
 } from '../lib/bookingConfig.js';
 import {
+  buildGoogleCalendarUrl,
   generateReferenceCode,
   getActiveTimeSlots,
   getSiteUrl,
@@ -61,13 +62,13 @@ export default async function handler(req, res) {
 
     const { data, error } = await supabase
       .from('bookings')
-      .select('time_slot, status')
-      .eq('booking_date', date)
-      .in('status', ['Pending', 'Confirmed']);
+      .select('meeting_time, booking_status')
+      .eq('meeting_date', date)
+      .in('booking_status', ['Pending', 'Confirmed']);
 
     if (error) {
       console.error('Supabase GET bookings error:', error);
-      return res.status(500).json({ error: 'Failed to load slot availability.' });
+      return res.status(500).json({ error: 'Failed to load slot availability from Supabase.' });
     }
 
     return res.status(200).json({
@@ -75,7 +76,7 @@ export default async function handler(req, res) {
       timezone: BOOKING_TIMEZONE,
       date,
       slots: activeSlots,
-      bookedSlots: (data || []).map((row) => row.time_slot),
+      bookedSlots: (data || []).map((row) => row.meeting_time),
       isBlockedDate: Boolean(matchedBlocked),
       blockedReason: matchedBlocked?.reason || null,
       blockedDates,
@@ -84,39 +85,51 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    const fullName = String(body.fullName || '').trim();
-    const email = String(body.email || '').trim();
-    const phone = String(body.phone || '').trim();
-    const company = String(body.company || '').trim();
-    const purpose = String(body.purpose || '').trim();
-    const bookingDate = String(body.bookingDate || '').trim();
-    const timeSlot = String(body.timeSlot || '').trim();
-    const message = String(body.message || '').trim();
 
-    if (!fullName || fullName.length < 2) {
-      return res.status(400).json({ error: 'Please enter your full name.' });
+    // Honeypot spam trap (bots often auto-fill hidden fields)
+    if (body.website && String(body.website).trim().length > 0) {
+      return res.status(400).json({ error: 'Invalid submission detected.' });
     }
-    if (!isValidEmail(email)) {
+
+    const visitorName = String(body.fullName || body.visitorName || '').trim();
+    const visitorEmail = String(body.email || body.visitorEmail || '').trim();
+    const visitorPhone = String(body.phone || body.visitorPhone || '').trim();
+    const company = String(body.company || '').trim();
+    const meetingPurpose = String(body.purpose || body.meetingPurpose || '').trim();
+    const meetingDate = String(body.bookingDate || body.meetingDate || '').trim();
+    const meetingTime = String(body.timeSlot || body.meetingTime || '').trim();
+    const additionalMessage = String(body.message || body.additionalMessage || '').trim();
+
+    if (!visitorName || visitorName.length < 2 || visitorName.length > 120) {
+      return res.status(400).json({ error: 'Please enter a valid full name (2–120 characters).' });
+    }
+    if (!isValidEmail(visitorEmail) || visitorEmail.length > 180) {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
-    if (!purpose) {
+    if (visitorPhone && visitorPhone.length > 30) {
+      return res.status(400).json({ error: 'Phone number is too long.' });
+    }
+    if (!meetingPurpose || meetingPurpose.length > 160) {
       return res.status(400).json({ error: 'Please select a purpose for the meeting.' });
     }
-    if (!isValidDateString(bookingDate)) {
+    if (!isValidDateString(meetingDate)) {
       return res.status(400).json({ error: 'Please choose a valid preferred date.' });
     }
     const todayIST = getTodayIST();
-    if (bookingDate < todayIST) {
+    if (meetingDate < todayIST) {
       return res.status(400).json({ error: 'Past dates cannot be booked. Please select today or a future date.' });
+    }
+    if (additionalMessage.length > 2000) {
+      return res.status(400).json({ error: 'Additional message must be under 2000 characters.' });
     }
 
     if (!supabase) {
-      if (!BOOKING_TIME_SLOTS.includes(timeSlot)) {
+      if (!BOOKING_TIME_SLOTS.includes(meetingTime)) {
         return res.status(400).json({ error: 'Please select a valid time slot.' });
       }
       return res.status(503).json({
         error:
-          'Booking database is not configured yet. Please set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your server environment.',
+          'Supabase server credentials are missing. Please configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your environment.',
       });
     }
 
@@ -124,7 +137,7 @@ export default async function handler(req, res) {
     const { data: blockedEntry, error: blockedErr } = await supabase
       .from('blocked_dates')
       .select('blocked_date, reason')
-      .eq('blocked_date', bookingDate)
+      .eq('blocked_date', meetingDate)
       .maybeSingle();
 
     if (blockedErr) {
@@ -141,7 +154,7 @@ export default async function handler(req, res) {
 
     // Verify selected time slot is active
     const activeSlots = await getActiveTimeSlots(supabase);
-    if (!activeSlots.includes(timeSlot)) {
+    if (!activeSlots.includes(meetingTime)) {
       return res.status(400).json({ error: 'Selected time slot is unavailable or disabled. Please pick an active slot.' });
     }
 
@@ -149,9 +162,9 @@ export default async function handler(req, res) {
     const { data: existing, error: checkError } = await supabase
       .from('bookings')
       .select('id')
-      .eq('booking_date', bookingDate)
-      .eq('time_slot', timeSlot)
-      .in('status', ['Pending', 'Confirmed'])
+      .eq('meeting_date', meetingDate)
+      .eq('meeting_time', meetingTime)
+      .in('booking_status', ['Pending', 'Confirmed'])
       .maybeSingle();
 
     if (checkError) {
@@ -164,24 +177,36 @@ export default async function handler(req, res) {
       });
     }
 
-    const referenceCode = generateReferenceCode(bookingDate);
+    const referenceCode = generateReferenceCode(meetingDate);
+    const meetingLink = buildGoogleCalendarUrl({
+      reference_code: referenceCode,
+      visitor_name: visitorName,
+      company: company || null,
+      meeting_purpose: meetingPurpose,
+      meeting_date: meetingDate,
+      meeting_time: meetingTime,
+      additional_message: additionalMessage || null,
+    });
 
     const { data: inserted, error: insertError } = await supabase
       .from('bookings')
       .insert({
         reference_code: referenceCode,
-        full_name: fullName,
-        email,
-        phone: phone || null,
+        visitor_name: visitorName,
+        visitor_email: visitorEmail,
+        visitor_phone: visitorPhone || null,
         company: company || null,
-        purpose,
-        booking_date: bookingDate,
-        time_slot: timeSlot,
+        meeting_date: meetingDate,
+        meeting_time: meetingTime,
         timezone: BOOKING_TIMEZONE,
-        message: message || null,
-        status: 'Pending',
+        meeting_purpose: meetingPurpose,
+        additional_message: additionalMessage || null,
+        meeting_link: meetingLink,
+        booking_status: 'Pending',
       })
-      .select('id, reference_code, full_name, email, phone, company, purpose, booking_date, time_slot, timezone, message, status')
+      .select(
+        'id, reference_code, visitor_name, visitor_email, visitor_phone, company, meeting_date, meeting_time, timezone, meeting_purpose, additional_message, meeting_link, booking_status, created_at'
+      )
       .single();
 
     if (insertError) {
@@ -204,10 +229,11 @@ export default async function handler(req, res) {
       booking: {
         id: inserted.id,
         reference_code: inserted.reference_code,
-        status: inserted.status,
-        booking_date: inserted.booking_date,
-        time_slot: inserted.time_slot,
+        booking_status: inserted.booking_status,
+        meeting_date: inserted.meeting_date,
+        meeting_time: inserted.meeting_time,
         timezone: inserted.timezone,
+        meeting_link: inserted.meeting_link,
       },
       emailStatus: emailResult.status,
       message:

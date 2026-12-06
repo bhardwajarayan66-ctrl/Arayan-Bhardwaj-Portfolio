@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:email": "node scripts/test-email.mjs"
+    "test:email": "node scripts/test-email.mjs",
+    "test:supabase": "node scripts/test-supabase.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

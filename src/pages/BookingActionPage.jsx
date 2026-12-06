@@ -145,21 +145,21 @@ export default function BookingActionPage() {
                   </p>
                   <p>
                     <span className="text-zinc-400">Visitor:</span>{' '}
-                    <span className="font-medium text-zinc-100">{booking.full_name}</span> ({booking.email})
+                    <span className="font-medium text-zinc-100">{booking.visitor_name}</span> ({booking.visitor_email})
                   </p>
                   <p>
                     <span className="text-zinc-400">Purpose:</span>{' '}
-                    <span className="text-zinc-200">{booking.purpose}</span>
+                    <span className="text-zinc-200">{booking.meeting_purpose}</span>
                   </p>
                   <p>
                     <span className="text-zinc-400">Schedule:</span>{' '}
                     <span className="text-zinc-100">
-                      {booking.booking_date} · {booking.time_slot} (IST)
+                      {booking.meeting_date} · {booking.meeting_time} (IST)
                     </span>
                   </p>
                   <p>
                     <span className="text-zinc-400">Current Status:</span>{' '}
-                    <span className="font-semibold text-zinc-100">{booking.status}</span>
+                    <span className="font-semibold text-zinc-100">{booking.booking_status}</span>
                   </p>
                 </div>
               )}
@@ -227,7 +227,7 @@ export default function BookingActionPage() {
                 </div>
               ) : (
                 <p className="text-xs text-zinc-400">
-                  This request has already been processed ({booking?.status}). No further action is required.
+                  This request has already been processed ({booking?.booking_status}). No further action is required.
                 </p>
               )}
             </div>

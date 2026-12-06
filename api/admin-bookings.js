@@ -19,7 +19,7 @@ export default async function handler(req, res) {
 
   const supabase = getSupabaseAdmin();
   if (!supabase) {
-    return res.status(503).json({ error: 'Supabase is not configured on the server.' });
+    return res.status(503).json({ error: 'Supabase server credentials are not configured.' });
   }
 
   if (req.method === 'GET') {
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
       supabase
         .from('bookings')
         .select('*')
-        .order('booking_date', { ascending: true })
+        .order('meeting_date', { ascending: true })
         .order('created_at', { ascending: false }),
       supabase
         .from('time_slots')
@@ -47,7 +47,10 @@ export default async function handler(req, res) {
 
     const bookings = (bookingsRes.data || []).map((b) => ({
       ...b,
-      gcalUrl: b.status === 'Confirmed' ? buildGoogleCalendarUrl(b) : null,
+      gcalUrl:
+        b.booking_status === 'Confirmed'
+          ? b.meeting_link || buildGoogleCalendarUrl(b)
+          : null,
     }));
 
     return res.status(200).json({
@@ -61,7 +64,6 @@ export default async function handler(req, res) {
   if (req.method === 'PATCH') {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
 
-    // Toggle time slot active state
     if (body.resource === 'time_slot') {
       const { id, isActive } = body;
       if (!id || typeof isActive !== 'boolean') {
@@ -80,7 +82,6 @@ export default async function handler(req, res) {
       return res.status(200).json({ timeSlot: data });
     }
 
-    // Update booking status (Confirmed / Rejected / Cancelled)
     const { bookingId, status } = body;
     if (!bookingId || !['Confirmed', 'Rejected', 'Cancelled'].includes(status)) {
       return res.status(400).json({ error: 'Invalid booking status update request.' });
@@ -96,7 +97,7 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Booking not found.' });
     }
 
-    if (current.status === status) {
+    if (current.booking_status === status) {
       return res.status(200).json({
         booking: current,
         emailStatus: 'unchanged',
@@ -104,16 +105,16 @@ export default async function handler(req, res) {
       });
     }
 
-    if (status === 'Confirmed' && current.status !== 'Pending') {
+    if (status === 'Confirmed' && current.booking_status !== 'Pending') {
       return res.status(409).json({
-        error: `Only Pending bookings can be confirmed (current status: ${current.status}).`,
+        error: `Only Pending bookings can be confirmed (current status: ${current.booking_status}).`,
       });
     }
 
     const { data: updated, error: updateError } = await supabase
       .from('bookings')
       .update({
-        status,
+        booking_status: status,
         updated_at: new Date().toISOString(),
       })
       .eq('id', bookingId)
@@ -134,7 +135,10 @@ export default async function handler(req, res) {
     return res.status(200).json({
       booking: {
         ...updated,
-        gcalUrl: status === 'Confirmed' ? buildGoogleCalendarUrl(updated) : null,
+        gcalUrl:
+          status === 'Confirmed'
+            ? updated.meeting_link || buildGoogleCalendarUrl(updated)
+            : null,
       },
       emailStatus: emailResult.status,
       message: `Booking ${updated.reference_code} marked as ${status}.`,
