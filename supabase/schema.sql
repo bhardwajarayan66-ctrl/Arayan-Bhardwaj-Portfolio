@@ -128,7 +128,8 @@ ALTER TABLE public.email_logs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.bookings FROM anon, authenticated;
 REVOKE ALL ON public.email_logs FROM anon, authenticated;
 
-GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bookings, public.time_slots, public.blocked_dates, public.email_logs TO service_role;
 GRANT SELECT ON public.time_slots TO anon, authenticated;
 GRANT SELECT ON public.blocked_dates TO anon, authenticated;
 
