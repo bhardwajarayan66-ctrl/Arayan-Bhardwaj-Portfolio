@@ -2,6 +2,7 @@ import {
   BOOKING_TIMEZONE,
   BOOKING_TIME_SLOTS,
   getTodayIST,
+  isSlotPassedTodayIST,
   isValidDateString,
   isValidEmail,
 } from '../lib/bookingConfig.js';
@@ -118,6 +119,11 @@ export default async function handler(req, res) {
     const todayIST = getTodayIST();
     if (meetingDate < todayIST) {
       return res.status(400).json({ error: 'Past dates cannot be booked. Please select today or a future date.' });
+    }
+    if (isSlotPassedTodayIST(meetingTime, meetingDate)) {
+      return res.status(400).json({
+        error: 'This time slot has already passed for today (IST). Please choose a later slot or a future date.',
+      });
     }
     if (additionalMessage.length > 2000) {
       return res.status(400).json({ error: 'Additional message must be under 2000 characters.' });

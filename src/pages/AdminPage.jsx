@@ -10,6 +10,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Plus,
   RefreshCw,
   Trash2,
@@ -44,6 +45,7 @@ export default function AdminPage() {
   const [bookings, setBookings] = useState([]);
   const [timeSlots, setTimeSlots] = useState([]);
   const [blockedDates, setBlockedDates] = useState([]);
+  const [emailLogs, setEmailLogs] = useState([]);
   const [filterTab, setFilterTab] = useState('All');
 
   const [newSlotLabel, setNewSlotLabel] = useState('');
@@ -82,6 +84,7 @@ export default function AdminPage() {
       setBookings(data.bookings || []);
       setTimeSlots(data.timeSlots || []);
       setBlockedDates(data.blockedDates || []);
+      setEmailLogs(data.emailLogs || []);
     } catch {
       setDataError('Unable to reach admin API.');
     } finally {
@@ -648,6 +651,58 @@ export default function AdminPage() {
                 )}
               </section>
             </div>
+
+            {/* Email Delivery Logs */}
+            <section className="rounded-2xl border border-white/[0.08] bg-[#121216] p-6">
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] pb-4">
+                <div className="flex items-center gap-2 text-base font-semibold text-zinc-100">
+                  <Mail className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+                  <span>Recent Email Delivery Logs</span>
+                </div>
+                <span className="text-xs text-zinc-500">{emailLogs.length} recent records</span>
+              </div>
+
+              {emailLogs.length === 0 ? (
+                <p className="mt-4 text-xs text-zinc-500">
+                  No email delivery logs recorded yet.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-2.5">
+                  {emailLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#0b0b0e] px-4 py-3 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                              log.status === 'sent'
+                                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                                : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                            }`}
+                          >
+                            {log.status}
+                          </span>
+                          <span className="font-medium text-zinc-200">{log.email_type}</span>
+                          <span className="text-zinc-400">→ {log.recipient}</span>
+                        </div>
+                        <p className="mt-1 truncate text-zinc-400">{log.subject}</p>
+                        {log.error_message && (
+                          <p className="mt-1 text-rose-300">{log.error_message}</p>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-right text-[11px] text-zinc-500">
+                        {log.provider_message_id && (
+                          <p className="font-mono text-zinc-400">{log.provider_message_id}</p>
+                        )}
+                        <p>{new Date(log.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
       </main>

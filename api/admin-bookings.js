@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'GET') {
-    const [bookingsRes, slotsRes, blockedRes] = await Promise.all([
+    const [bookingsRes, slotsRes, blockedRes, logsRes] = await Promise.all([
       supabase
         .from('bookings')
         .select('*')
@@ -38,6 +38,11 @@ export default async function handler(req, res) {
         .from('blocked_dates')
         .select('*')
         .order('blocked_date', { ascending: true }),
+      supabase
+        .from('email_logs')
+        .select('id, booking_id, email_type, recipient, subject, provider_message_id, status, error_message, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50),
     ]);
 
     if (bookingsRes.error) {
@@ -58,6 +63,7 @@ export default async function handler(req, res) {
       bookings,
       timeSlots: slotsRes.data || [],
       blockedDates: blockedRes.data || [],
+      emailLogs: logsRes.data || [],
     });
   }
 

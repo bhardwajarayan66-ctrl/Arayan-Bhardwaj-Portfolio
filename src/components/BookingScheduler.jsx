@@ -11,7 +11,7 @@ import {
   Send,
 } from 'lucide-react';
 import { MEETING_PURPOSES, TIME_SLOTS } from '../data/portfolioData';
-import { getTodayIST, isValidEmail } from '../../lib/bookingConfig';
+import { getTodayIST, isSlotPassedTodayIST, isValidEmail } from '../../lib/bookingConfig';
 
 export default function BookingScheduler() {
   const todayIST = getTodayIST();
@@ -100,6 +100,10 @@ export default function BookingScheduler() {
     }
     if (!timeSlot) {
       setErrorMsg('Please select an available time slot.');
+      return;
+    }
+    if (isSlotPassedTodayIST(timeSlot, bookingDate)) {
+      setErrorMsg('This time slot has already passed for today (IST). Please choose a later slot or a future date.');
       return;
     }
     if (bookedSlots.includes(timeSlot)) {
@@ -398,18 +402,20 @@ export default function BookingScheduler() {
                 <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {slots.map((slot) => {
                     const isReserved = bookedSlots.includes(slot);
-                    const isSelected = timeSlot === slot;
+                    const isPassed = isSlotPassedTodayIST(slot, bookingDate);
+                    const isUnavailable = isReserved || isPassed;
+                    const isSelected = timeSlot === slot && !isUnavailable;
                     return (
                       <button
                         key={slot}
                         type="button"
-                        disabled={isReserved}
+                        disabled={isUnavailable}
                         onClick={() => {
                           setTimeSlot(slot);
                           setErrorMsg('');
                         }}
                         className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left text-xs font-medium transition-all ${
-                          isReserved
+                          isUnavailable
                             ? 'cursor-not-allowed border-white/[0.05] bg-[#0b0b0e]/50 text-zinc-600'
                             : isSelected
                               ? 'border-zinc-100 bg-zinc-100 text-zinc-950 shadow-sm'
@@ -419,7 +425,7 @@ export default function BookingScheduler() {
                         <span className="inline-flex items-center gap-2">
                           <Clock
                             className={`h-3.5 w-3.5 ${
-                              isReserved
+                              isUnavailable
                                 ? 'text-zinc-600'
                                 : isSelected
                                   ? 'text-zinc-900'
@@ -431,14 +437,14 @@ export default function BookingScheduler() {
                         </span>
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                            isReserved
+                            isUnavailable
                               ? 'bg-zinc-800/80 text-zinc-500'
                               : isSelected
                                 ? 'bg-zinc-900 text-zinc-100'
                                 : 'bg-emerald-500/10 text-emerald-300'
                           }`}
                         >
-                          {isReserved ? 'Reserved' : isSelected ? 'Selected' : 'Open'}
+                          {isReserved ? 'Reserved' : isPassed ? 'Passed' : isSelected ? 'Selected' : 'Open'}
                         </span>
                       </button>
                     );
