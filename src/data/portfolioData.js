@@ -24,9 +24,9 @@ export const NAV_LINKS = [
 ];
 
 export const ABOUT_PARAGRAPHS = [
-  'I am a B.Tech Computer Science Engineering student at Birla Institute of Technology, Mesra, Jaipur Campus, graduating in May 2028.',
-  'My core focus lies in data analytics, business intelligence, exploratory data analysis, Python programming, and AI-driven applications. I enjoy analysing patterns, identifying trends, and converting raw data into clear, useful business recommendations.',
-  'Alongside technical development and analytics, I bring practical experience in copywriting, content creation, teamwork, and clear stakeholder communication.',
+  'I am a B.Tech Computer Science Engineering student at Birla Institute of Technology, Mesra, Jaipur Campus (currently in my 5th semester, expected graduation May 2028).',
+  'My core focus lies in Python, exploratory data analysis, business intelligence, and AI-driven risk profiling. I am seeking data analyst internships and entry-level roles to turn complex data into clear business recommendations.',
+  'Alongside technical development and analytics, I bring practical experience in copywriting, scriptwriting, teamwork, and clear stakeholder communication.',
 ];
 
 export const ABOUT_FOCUS_AREAS = [
@@ -56,25 +56,48 @@ export const EXPERIENCES = [
   {
     role: 'Copywriting Intern',
     organization: 'InAmigos Foundation',
-    period: 'August 2025 – October 2025',
+    period: 'Aug 2025 – Oct 2025',
     type: 'Internship',
     highlights: [
-      'Wrote copy for three awareness and fundraising campaigns.',
-      'Supported fundraising communication and audience engagement.',
-      'Campaigns reached approximately 100 people.',
-      'Participated in team brainstorming and communication strategy.',
+      "Wrote copy for 3 campaigns supporting the foundation's awareness and fundraising initiatives, meeting every assigned deadline.",
+      'Supported fundraising communication and audience engagement activities; the campaigns reached around 100 people.',
+      'Took part in team brainstorming sessions to sharpen communication strategy.',
+      'Selected for the role through Internshala on the strength of my communication skills.',
     ],
   },
   {
-    role: 'Freelance Content Writer',
+    role: 'Content Writer (Freelance)',
     organization: 'Aditya Raj Kashyap',
-    period: '2025',
+    period: '2025 (1 month)',
     type: 'Freelance',
     highlights: [
-      'Wrote two scripts for a digital creator.',
-      'Analysed video views, watch hours and audience interests.',
-      'Identified motivational videos as the most-watched content category.',
-      'Shared findings to support future content planning.',
+      "Wrote 2 scripts for a digital creator's channel, tailored to online audiences.",
+      "Analysed the creator's video data on views, hours watched and audience-interest topics, identifying motivational videos as the most watched.",
+      'Delivered the findings to the creator to guide future video planning and align content with audience interests.',
+    ],
+  },
+];
+
+export const VIRTUAL_EXPERIENCES = [
+  {
+    role: 'GenAI-Powered Data Analytics Job Simulation',
+    organization: 'Tata Group via Forage',
+    period: 'May 2026',
+    type: 'Virtual Experience',
+    highlights: [
+      'Performed exploratory data analysis and customer risk profiling on collections data.',
+      'Worked on predicting delinquency trends using AI-based approaches.',
+      'Developed a business report and data storytelling approach to support collections decision-making.',
+    ],
+  },
+  {
+    role: 'Technology Job Simulation',
+    organization: 'Detollite',
+    period: 'June 2025 – July 2025',
+    type: 'Virtual Experience',
+    highlights: [
+      'Worked through simulated business and technical problems involving analytical thinking and workflow management.',
+      'Practised teamwork and communication on simulated projects.',
     ],
   },
 ];
@@ -87,14 +110,13 @@ export const PROJECTS = [
     status: 'Completed',
     illustration: 'sales',
     description:
-      'A full-stack sales analytics dashboard that processes CSV and Excel data and calculates revenue, profit, average order value and growth KPIs.',
+      'A full-stack sales analytics dashboard that loads CSV or Excel files, cleans data, and calculates revenue, profit, average order value, and growth KPIs with period filters.',
     features: [
-      'Monthly and yearly sales trends',
-      'RFM customer segmentation',
+      'Monthly & year-over-year trend analysis',
+      'RFM customer segmentation & co-purchase pairs',
       'Z-score anomaly detection',
-      'Product co-purchase analysis',
-      'Revenue forecasting',
-      'Interactive analytics and filters',
+      'Linear-trend revenue forecast with seasonal adjustment',
+      'Tested on 2,800+ synthetic records',
     ],
     technologies: ['React', 'Node.js', 'Express', 'Recharts'],
     githubUrl: 'https://github.com/bhardwajarayan66-ctrl/sales-pattern-intelligence-dashboard',
@@ -107,30 +129,28 @@ export const PROJECTS = [
     status: 'Completed',
     illustration: 'market',
     description:
-      'An interactive stock market dashboard using simulated price data, technical indicators and simulated forecasting models.',
+      'An interactive dashboard running on simulated price data with technical indicators, pattern detection, 3 simulated forecasting models, and strategy backtesting.',
     features: [
-      'Candlestick and line charts',
-      'SMA and EMA indicators',
-      'Bollinger Bands and RSI',
-      'Candlestick pattern detection',
-      'Backtesting simulator',
-      'Virtual trading terminal',
+      'Candlestick & line charts (SMA, EMA, Bollinger Bands, RSI)',
+      'Candlestick pattern detection & 3 forecasting models',
+      'Backtesting simulator (7 KPIs incl. ROI, win rate & max drawdown)',
+      'Virtual trading terminal starting with $10,000',
     ],
-    technologies: ['JavaScript', 'Chart.js', 'HTML', 'CSS'],
+    technologies: ['JavaScript', 'Chart.js', 'HTML/CSS'],
     githubUrl: 'https://github.com/bhardwajarayan66-ctrl/stock-market-dashboard',
     hasDedicatedRepo: true,
   },
   {
     id: 'intelligent-waste-segregation',
-    title: 'Intelligent Waste Segregation Using Deep Learning',
-    category: 'Computer Vision',
+    title: 'Intelligent Waste Segregation using Deep Learning',
+    category: 'Computer Vision · Capstone (Team of 2)',
     status: 'Early-Stage Research & Planning',
     illustration: 'vision',
     description:
-      'An early-stage computer vision capstone project designed to classify waste into seven categories using transfer learning.',
+      'An early-stage computer vision capstone project planned to classify waste into 7 categories using transfer learning on the TrashNet and TACO datasets.',
     features: [
-      'MobileNetV3 and EfficientNet architecture study',
-      'TrashNet and TACO dataset evaluation',
+      '7-class classification (biodegradable, recyclable, plastic, metal, glass, paper, e-waste)',
+      'Transfer learning study with MobileNetV3 & EfficientNet',
       'Raspberry Pi / Jetson Nano edge deployment plan',
       'Streamlit monitoring dashboard design',
     ],
@@ -188,20 +208,20 @@ export const SKILL_CATEGORIES = [
 
 export const EDUCATION = [
   {
-    degree: 'B.Tech Computer Science Engineering',
-    institution: 'Birla Institute of Technology, Mesra — Jaipur Campus',
+    degree: 'B.Tech, Computer Science Engineering',
+    institution: 'Birla Institute of Technology Mesra, Jaipur Campus',
     period: '2024 – May 2028 (Expected)',
-    score: 'Ongoing Undergraduate Program',
+    score: 'Currently in 5th semester (3rd year) · CGPA 6.32 after 4 semesters',
   },
   {
-    degree: 'Class 12 (Senior Secondary)',
-    institution: 'CBSE Board',
+    degree: 'Senior Secondary (Class 12)',
+    institution: 'CBSE',
     period: '2024',
     score: '75.6%',
   },
   {
-    degree: 'Class 10 (Secondary)',
-    institution: 'CBSE Board',
+    degree: 'Secondary (Class 10)',
+    institution: 'CBSE',
     period: '2022',
     score: '88.6%',
   },
@@ -211,16 +231,21 @@ export const CERTIFICATIONS = [
   {
     title: 'GenAI-Powered Data Analytics Job Simulation',
     issuer: 'Tata Group via Forage',
+    date: 'May 2026',
   },
   {
-    title: 'The Complete Digital Marketing Course',
-    issuer: 'Udemy',
+    title: 'The Complete Digital Marketing Course (12 Courses in 1)',
+    issuer: 'Udemy · 22.5 hours',
+    date: 'May 2025',
   },
   {
     title: 'Programming for Everybody (Getting Started with Python)',
     issuer: 'University of Michigan via Coursera',
+    date: 'May 2025',
   },
 ];
+
+export const LANGUAGES = ['English', 'Hindi'];
 
 export const LEADERSHIP = [
   {
