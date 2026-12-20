@@ -1,4 +1,5 @@
-import { ArrowRight, Calendar, Download, Eye, Github, Mail, MapPin, User } from 'lucide-react';
+import { ArrowRight, Calendar, Download, Eye, Github, Mail, MapPin } from 'lucide-react';
+import profilePhoto from '../assets/profile.jpg';
 import { PROFILE } from '../data/portfolioData';
 import { navigate } from '../lib/router';
 
@@ -99,36 +100,16 @@ export default function HeroSection() {
             </div>
           </div>
 
-          {/* Right Column — Clean Portrait Placeholder */}
+          {/* Right Column — Portrait */}
           <div className="animate-fade-up flex justify-center lg:col-span-5 lg:justify-end">
             <div className="group relative w-full max-w-[320px]">
               <div className="relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#121216] p-3 shadow-2xl transition-colors duration-200 group-hover:border-white/[0.18]">
-                <div className="relative flex aspect-[4/5] flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-white/[0.14] bg-[#0c0c0f]">
-                  {/* Subtle architectural grid lines */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-20"
-                    style={{
-                      backgroundImage:
-                        'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
-                      backgroundSize: '28px 28px',
-                    }}
+                <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-white/[0.1] bg-[#0c0c0f]">
+                  <img
+                    src={profilePhoto}
+                    alt={PROFILE.name}
+                    className="h-full w-full object-cover object-top"
                   />
-
-                  <div className="relative z-10 flex flex-col items-center px-6 text-center">
-                    <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full border border-white/[0.14] bg-zinc-900 text-zinc-300 transition-transform duration-300 group-hover:scale-105">
-                      <User className="h-9 w-9 text-zinc-400" aria-hidden="true" />
-                    </div>
-                    <p className="text-sm font-semibold tracking-tight text-zinc-200">
-                      {PROFILE.name}
-                    </p>
-                    <p className="mt-1 text-xs text-zinc-500">
-                      Portrait Placeholder
-                    </p>
-                    <span className="mt-3 rounded-full border border-white/[0.08] bg-zinc-900/90 px-3 py-1 text-[11px] text-zinc-400">
-                      Upload photo to <code className="text-zinc-300">src/assets/</code>
-                    </span>
-                  </div>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between rounded-lg border border-white/[0.06] bg-zinc-900/80 px-3.5 py-2.5 text-xs">
