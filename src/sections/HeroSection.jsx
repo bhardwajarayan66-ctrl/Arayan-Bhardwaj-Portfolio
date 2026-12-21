@@ -113,7 +113,7 @@ export default function HeroSection() {
                 </div>
 
                 <div className="mt-3 flex items-center justify-between rounded-lg border border-white/[0.06] bg-zinc-900/80 px-3.5 py-2.5 text-xs">
-                  <span className="font-medium text-zinc-200">BIT Mesra, Jaipur</span>
+                  <span className="font-medium text-zinc-200">BIT Mesra, Ranchi</span>
                   <span className="text-zinc-400">CSE · 2028</span>
                 </div>
               </div>

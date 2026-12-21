@@ -39,7 +39,7 @@ export default function AboutSection() {
                     B.Tech Computer Science Engineering
                   </p>
                   <p className="mt-1 text-xs text-zinc-400">
-                    BIT Mesra, Jaipur Campus · Expected May 2028
+                    BIT Mesra, Ranchi · Expected May 2028
                   </p>
                 </div>
 

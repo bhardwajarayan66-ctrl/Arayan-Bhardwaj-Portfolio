@@ -24,7 +24,7 @@ export const NAV_LINKS = [
 ];
 
 export const ABOUT_PARAGRAPHS = [
-  'I am a B.Tech Computer Science Engineering student at Birla Institute of Technology, Mesra, Jaipur Campus (currently in my 5th semester, expected graduation May 2028).',
+  'I am a B.Tech Computer Science Engineering student at Birla Institute of Technology, Mesra, Ranchi (currently in my 5th semester, expected graduation May 2028).',
   'My core focus lies in Python, exploratory data analysis, business intelligence, and AI-driven risk profiling. I am seeking data analyst internships and entry-level roles to turn complex data into clear business recommendations.',
   'Alongside technical development and analytics, I bring practical experience in copywriting, scriptwriting, teamwork, and clear stakeholder communication.',
 ];
@@ -209,7 +209,7 @@ export const SKILL_CATEGORIES = [
 export const EDUCATION = [
   {
     degree: 'B.Tech, Computer Science Engineering',
-    institution: 'Birla Institute of Technology Mesra, Jaipur Campus',
+    institution: 'Birla Institute of Technology Mesra, Ranchi',
     period: '2024 – May 2028 (Expected)',
     score: 'Currently in 5th semester (3rd year) · CGPA 6.32 after 4 semesters',
   },
